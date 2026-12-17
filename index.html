@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Distributed Transaction App</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        button { margin: 5px; padding: 10px 15px; }
+        table, th, td { border: 1px solid black; border-collapse: collapse; margin-bottom: 20px; }
+        th, td { padding: 5px 10px; text-align: left; }
+        .inserted { background-color: #c8f7c5; } /* green */
+        .updated { background-color: #fff3b0; }  /* yellow */
+        .deleted { background-color: #f7c5c5; }  /* red */
+    </style>
+</head>
+<body>
+
+<h1>Distributed Transaction App</h1>
+
+<div>
+    <button onclick="runTransaction(1)">1. Register Customer & Place Order</button>
+    <button onclick="runTransaction(2)">2. Add Order for Existing Customer</button>
+    <button onclick="runTransaction(3)">3. Update Customer & Orders</button>
+    <button onclick="runTransaction(4)">4. Cancel Order & Refund Payment</button>
+    <button onclick="runTransaction(5)">5. Change Address & Place Order</button>
+    <button onclick="runTransaction(6)">6. Delete Customer & All Data</button>
+</div>
+
+<h2>Status</h2>
+<div id="status">No transactions run yet</div>
+
+<h2>CustomerDB</h2>
+<h3>Customers</h3>
+<table id="customersTable">
+    <thead>
+        <tr><th>ID</th><th>Name</th><th>Email</th><th>Status</th></tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<h3>Addresses</h3>
+<table id="addressesTable">
+    <thead>
+        <tr><th>ID</th><th>Customer ID</th><th>Street</th><th>City</th><th>Zip</th></tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<h2>OrderDB</h2>
+<h3>Orders</h3>
+<table id="ordersTable">
+    <thead>
+        <tr><th>ID</th><th>Customer ID</th><th>Item</th><th>Quantity</th><th>Status</th></tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<h3>Payments</h3>
+<table id="paymentsTable">
+    <thead>
+        <tr><th>ID</th><th>Order ID</th><th>Amount</th><th>Payment Status</th></tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<script>
+async function runTransaction(useCaseId) {
+    const statusDiv = document.getElementById('status');
+    statusDiv.innerText = "Running transaction...";
+
+    try {
+        const res = await fetch(`http://localhost:8080/api/transactions/run/${useCaseId}`, { method: 'POST' });
+        const data = await res.json();
+
+        // show commit/abort status
+        statusDiv.innerText = `Transaction ${data.status}`;
+
+        // update tables dynamically
+        const updatedTables = data.updatedTables;
+
+        for (const tableName in updatedTables) {
+            const rows = updatedTables[tableName];
+            const tableBody = document.querySelector(`#${tableName}Table tbody`);
+            tableBody.innerHTML = ''; // clear old rows
+
+            rows.forEach(row => {
+                const tr = document.createElement('tr');
+                for (const col in row) {
+                    const td = document.createElement('td');
+                    td.innerText = row[col];
+                    tr.appendChild(td);
+                }
+                // highlight row based on use case or type of operation
+                tr.classList.add('inserted'); // simple highlight for now
+                tableBody.appendChild(tr);
+            });
+        }
+    } catch (err) {
+        statusDiv.innerText = `Transaction failed: ${err}`;
+    }
+}
+</script>
+
+</body>
+</html>
